@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Be My Valentine 💖</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Poppins", sans-serif; }
+
+    body {
+      height: 100vh;
+      background: radial-gradient(circle at top, #ffb3c7, #ff4f81 55%, #7a1c3a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .container {
+      text-align: center;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 42px 38px;
+      border-radius: 22px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.18);
+      animation: popIn 0.9s ease;
+      z-index: 2;
+      max-width: 620px;
+      width: min(620px, calc(100vw - 32px));
+      margin: 16px;
+      position: relative;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.7rem);
+      color: #fff;
+      margin-bottom: 18px;
+      text-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      line-height: 1.15;
+    }
+
+    /* "Island" / Play area where buttons can move */
+    .play-area {
+      position: relative;
+      width: 100%;
+      height: 140px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0);
+      /*border: 1px solid rgba(255,255,255,0.16);*/
+      /*box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);*/
+      overflow: hidden; /* IMPORTANT: prevents going outside */
+      margin-top: 6px;
+    }
+
+    /* Buttons live inside play area */
+    button {
+      padding: 12px 30px;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+      position: absolute;         /* IMPORTANT: positioned within .play-area */
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      z-index: 9999;              /* ALWAYS on top */
+      touch-action: manipulation; /* reduce weird mobile interactions */
+    }
+
+    #yesBtn {
+      background: linear-gradient(135deg, #ffffff, #ffe1ea);
+      color: #ff2f6a;
+      left: 22%;
+      top: 56%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 14px 28px rgba(255,255,255,0.22);
+    }
+    #yesBtn:hover { transform: translate(-50%, -50%) scale(1.06); filter: brightness(1.03); }
+
+    #noBtn {
+      background: linear-gradient(135deg, #ff2f6a, #ff6aa2);
+      color: #fff;
+      left: 72%;
+      top: 56%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 14px 28px rgba(255,47,106,0.28);
+      will-change: left, top;
+    }
+
+    .hidden { display: none; }
+
+    .love-message {
+      font-size: clamp(1.4rem, 3.4vw, 2.1rem);
+      color: #fff;
+      animation: fadeIn 1.2s ease forwards;
+      text-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      line-height: 1.2;
+    }
+    .sub {
+      margin-top: 16px;
+      font-size: 1.05rem;
+      opacity: 0.92;
+    }
+
+    /* Floating hearts */
+    .heart {
+      position: absolute;
+      font-size: 20px;
+      color: rgba(255,255,255,0.75);
+      animation: floatUp linear infinite;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    @keyframes floatUp {
+      from { transform: translateY(110vh) scale(1); opacity: 1; }
+      to   { transform: translateY(-10vh) scale(1.6); opacity: 0; }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.72); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Screen shake */
+    .shake { animation: shake 0.5s ease-in-out; }
+    @keyframes shake {
+      0%   { transform: translate(0, 0) rotate(0deg); }
+      10%  { transform: translate(-3px, 2px) rotate(-0.4deg); }
+      20%  { transform: translate(3px, -2px) rotate(0.4deg); }
+      30%  { transform: translate(-3px, -2px) rotate(-0.4deg); }
+      40%  { transform: translate(3px, 2px) rotate(0.4deg); }
+      50%  { transform: translate(-2px, 1px) rotate(-0.2deg); }
+      60%  { transform: translate(2px, -1px) rotate(0.2deg); }
+      70%  { transform: translate(-2px, -1px) rotate(-0.2deg); }
+      80%  { transform: translate(2px, 1px) rotate(0.2deg); }
+      90%  { transform: translate(-1px, 1px) rotate(-0.1deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    /* Canvas overlays */
+    canvas.fx {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas class="fx" id="confettiCanvas"></canvas>
+  <canvas class="fx" id="fireworksCanvas"></canvas>
+
+  <div class="container" id="mainCard">
+    <h1>Would you be my Valentine? 💘</h1>
+
+    <div class="play-area" id="playArea">
+      <button id="yesBtn">Yes 💖</button>
+      <button id="noBtn">No 🙈</button>
+    </div>
+  </div>
+
+  <div class="container hidden" id="loveCard">
+    <div class="love-message">
+      💕 You just made my day 💕<br><br>
+      Happy Valentine’s 💖✨
+      <div class="sub">Now you’re officially my favourite person 🥹</div>
+    </div>
+  </div>
+
+  <script>
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const mainCard = document.getElementById("mainCard");
+    const loveCard = document.getElementById("loveCard");
+    const playArea = document.getElementById("playArea");
+
+    // ---- NO button movement: constrained inside playArea ----
+    let noEscapeCount = 0;
+    const MAX_ESCAPES = 20;
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function moveNoButtonInsideArea() {
+      if (noEscapeCount >= MAX_ESCAPES) {
+        noBtn.innerText = "Okay okay… 😅";
+        noBtn.style.opacity = "0.55";
+        noBtn.style.cursor = "not-allowed";
+        noBtn.disabled = true;
+        vibrate([40]);
+        return;
+      }
+
+      noEscapeCount++;
+
+      // Measure area + button
+      const areaRect = playArea.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+
+      // Safe padding inside the area so it doesn't hug edges
+      const pad = 12;
+
+      // Compute maximum left/top INSIDE area for the button's center-positioning
+      // Because we position by left/top as percentages and use translate(-50%,-50%),
+      // we will set left/top as the button's CENTER point.
+      const minCenterX = pad + (btnRect.width / 2);
+      const maxCenterX = areaRect.width - pad - (btnRect.width / 2);
+
+      const minCenterY = pad + (btnRect.height / 2);
+      const maxCenterY = areaRect.height - pad - (btnRect.height / 2);
+
+      // Guard if area is too small
+      const safeMinX = Math.min(minCenterX, maxCenterX);
+      const safeMaxX = Math.max(minCenterX, maxCenterX);
+      const safeMinY = Math.min(minCenterY, maxCenterY);
+      const safeMaxY = Math.max(minCenterY, maxCenterY);
+
+      // Pick new center point
+      let x = safeMinX + Math.random() * (safeMaxX - safeMinX);
+      let y = safeMinY + Math.random() * (safeMaxY - safeMinY);
+
+      x = clamp(x, safeMinX, safeMaxX);
+      y = clamp(y, safeMinY, safeMaxY);
+
+      // Apply inside playArea (absolute relative to playArea)
+      noBtn.style.left = x + "px";
+      noBtn.style.top  = y + "px";
+
+      vibrate([20, 20, 20]);
+      shakeScreen(320);
+    }
+
+    // Hover + mobile touch
+    noBtn.addEventListener("mouseenter", moveNoButtonInsideArea);
+    noBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      moveNoButtonInsideArea();
+    }, { passive: false });
+
+    // ---- YES click ----
+    yesBtn.addEventListener("click", () => {
+      mainCard.classList.add("hidden");
+      loveCard.classList.remove("hidden");
+
+      spawnHearts();
+      confettiBurst(240);
+      fireworksShow();
+      vibrate([60, 30, 60, 30, 120]);
+      shakeScreen(650);
+    });
+
+    // ---- Hearts ----
+    let heartsTimer = null;
+    function spawnHearts() {
+      if (heartsTimer) return;
+      heartsTimer = setInterval(() => {
+        const heart = document.createElement("div");
+        heart.className = "heart";
+        heart.innerText = (Math.random() < 0.5) ? "❤️" : "💖";
+        heart.style.left = Math.random() * 100 + "vw";
+        heart.style.animationDuration = (3 + Math.random() * 3) + "s";
+        heart.style.fontSize = (16 + Math.random() * 18) + "px";
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 6500);
+      }, 220);
+    }
+
+    // ---- Vibration ----
+    function vibrate(pattern) {
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
+    }
+
+    // ---- Shake ----
+    let shakeTimeout = null;
+    function shakeScreen(ms) {
+      document.body.classList.add("shake");
+      clearTimeout(shakeTimeout);
+      shakeTimeout = setTimeout(() => document.body.classList.remove("shake"), ms);
+    }
+
+    // =========================
+    // CONFETTI (Canvas)
+    // =========================
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const cctx = confettiCanvas.getContext("2d");
+    let confettiPieces = [];
+    let confettiAnim = null;
+
+    function resizeCanvas(canvas, ctx) {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function confettiBurst(count = 200) {
+      resizeCanvas(confettiCanvas, cctx);
+
+      const centerX = window.innerWidth * 0.5;
+      const centerY = window.innerHeight * 0.25;
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 8;
+
+        confettiPieces.push({
+          x: centerX,
+          y: centerY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (2 + Math.random() * 3),
+          size: 6 + Math.random() * 6,
+          rot: Math.random() * Math.PI,
+          vr: (-0.2 + Math.random() * 0.4),
+          life: 120 + Math.floor(Math.random() * 60),
+          color: `hsl(${Math.floor(Math.random()*360)}, 90%, 70%)`
+        });
+      }
+
+      if (!confettiAnim) confettiLoop();
+    }
+
+    function confettiLoop() {
+      confettiAnim = requestAnimationFrame(confettiLoop);
+      cctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      confettiPieces = confettiPieces.filter(p => p.life > 0);
+      for (const p of confettiPieces) {
+        p.life--;
+        p.vy += 0.16;
+        p.vx *= 0.995;
+        p.vy *= 0.995;
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate(p.rot);
+        cctx.fillStyle = p.color;
+        cctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.6);
+        cctx.restore();
+      }
+
+      if (confettiPieces.length === 0) {
+        cancelAnimationFrame(confettiAnim);
+        confettiAnim = null;
+        cctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+    }
+
+    // =========================
+    // FIREWORKS (Canvas)
+    // =========================
+    const fireworksCanvas = document.getElementById("fireworksCanvas");
+    const fctx = fireworksCanvas.getContext("2d");
+    let particles = [];
+    let fireworksAnim = null;
+
+    function fireworksShow() {
+      resizeCanvas(fireworksCanvas, fctx);
+
+      const bursts = 7;
+      for (let i = 0; i < bursts; i++) {
+        setTimeout(() => {
+          const x = window.innerWidth * (0.2 + Math.random() * 0.6);
+          const y = window.innerHeight * (0.18 + Math.random() * 0.35);
+          fireworkBurst(x, y, 70 + Math.floor(Math.random()*40));
+        }, i * 280);
+      }
+
+      if (!fireworksAnim) fireworksLoop();
+    }
+
+    function fireworkBurst(x, y, count) {
+      const hue = Math.floor(Math.random()*360);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2) * (i / count);
+        const speed = 2 + Math.random() * 6;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 70 + Math.floor(Math.random()*30),
+          size: 2 + Math.random()*2,
+          hue,
+          alpha: 1
+        });
+      }
+      vibrate([20]);
+    }
+
+    function fireworksLoop() {
+      fireworksAnim = requestAnimationFrame(fireworksLoop);
+      fctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.life--;
+        p.vy += 0.05;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha = Math.max(0, p.life / 90);
+
+        fctx.beginPath();
+        fctx.fillStyle = `hsla(${p.hue}, 95%, 70%, ${p.alpha})`;
+        fctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fctx.fill();
+      }
+
+      if (particles.length === 0) {
+        cancelAnimationFrame(fireworksAnim);
+        fireworksAnim = null;
+        fctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (confettiAnim) resizeCanvas(confettiCanvas, cctx);
+      if (fireworksAnim) resizeCanvas(fireworksCanvas, fctx);
+    });
+  </script>
+</body>
+</html>
